@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: synora_db
+    restart: always
+    environment:
+      POSTGRES_USER: synora_user
+      POSTGRES_PASSWORD: synora_pass_9281
+      POSTGRES_DB: synora_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synora_user -d synora_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: synora_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://synora_user:synora_pass_9281@db:5432/synora_db
+      - SECRET_KEY=synora-ai-ultra-secure-jwt-secret-key-change-in-production-928374
+      - PROJECT_NAME=SYNORA AI
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: synora_frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
